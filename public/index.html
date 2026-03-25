@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CIT Canteen Evaluation System — EdDSA Secured</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#F7F3EE;--bg2:#EDE8E0;--bg3:#E2DBD0;
+  --surface:#FFFFFF;--surface2:#FAF8F4;
+  --green:#1A3A2A;--green2:#2D5A42;--green3:#3D7A5A;
+  --copper:#B5722A;--copper2:#D4893A;--copper3:#F0A84E;
+  --text:#1A1A18;--text2:#4A4A42;--text3:#8A8A80;
+  --border:#D8D0C4;--border2:#C8C0B4;
+  --red:#C0392B;--ok:#1A6B3A;
+  --r:14px;--r2:8px;--sh:0 4px 24px rgba(26,58,42,.10);--sh2:0 2px 8px rgba(26,58,42,.07);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--bg2);} ::-webkit-scrollbar-thumb{background:var(--green3);border-radius:3px;}
+.view{display:none;min-height:100vh;} .view.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view.active{animation:fadeUp .3s ease;}
+
+/* ── LANDING ── */
+#vl{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--green);position:relative;overflow:hidden;}
+#vl.active{display:flex;}
+#vl::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 25% 60%,rgba(61,122,90,.3),transparent 55%),radial-gradient(circle at 75% 25%,rgba(181,114,42,.12),transparent 45%);}
+#vl::after{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 47px,rgba(255,255,255,.03) 47px,rgba(255,255,255,.03) 48px),repeating-linear-gradient(90deg,transparent,transparent 47px,rgba(255,255,255,.03) 47px,rgba(255,255,255,.03) 48px);}
+.li{position:relative;z-index:1;text-align:center;padding:48px 24px;}
+.lbadge{display:inline-flex;align-items:center;gap:8px;background:rgba(181,114,42,.18);border:1px solid rgba(181,114,42,.35);border-radius:40px;padding:6px 18px;margin-bottom:32px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--copper3);letter-spacing:.06em;}
+.lbadge span{width:7px;height:7px;border-radius:50%;background:var(--copper3);animation:blink 2s infinite;display:inline-block;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.lt{font-family:'Playfair Display',serif;font-size:clamp(38px,7vw,76px);font-weight:900;color:#F7F3EE;line-height:1.04;margin-bottom:14px;}
+.lt em{color:var(--copper3);font-style:normal;}
+.ls{font-size:16px;color:rgba(247,243,238,.55);margin-bottom:52px;max-width:440px;margin-left:auto;margin-right:auto;line-height:1.65;}
+.lcards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-bottom:44px;}
+.pc{background:rgba(247,243,238,.06);border:1px solid rgba(247,243,238,.11);border-radius:20px;padding:34px 38px;cursor:pointer;transition:all .22s;min-width:210px;text-align:center;backdrop-filter:blur(8px);}
+.pc:hover{background:rgba(247,243,238,.11);border-color:rgba(181,114,42,.45);transform:translateY(-4px);}
+.pc:hover .pci{background:rgba(181,114,42,.22);}
+.pci{width:62px;height:62px;border-radius:14px;background:rgba(247,243,238,.1);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 18px;}
+.pc h3{font-family:'Playfair Display',serif;font-size:19px;color:#F7F3EE;margin-bottom:7px;}
+.pc p{font-size:12.5px;color:rgba(247,243,238,.45);line-height:1.5;}
+.lalgo{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:rgba(247,243,238,.3);letter-spacing:.04em;}
+.lalgo em{color:rgba(181,114,42,.65);font-style:normal;}
+
+/* ── SHELL ── */
+.shell{display:flex;min-height:100vh;}
+.sb{width:258px;flex-shrink:0;background:var(--green);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sbl{padding:26px 22px 20px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sbl-badge{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--copper3);letter-spacing:.1em;margin-bottom:9px;display:block;}
+.sbl h2{font-family:'Playfair Display',serif;font-size:17px;color:#F7F3EE;line-height:1.25;}
+.sbl h2 em{color:var(--copper3);font-style:normal;}
+.sbl p{font-size:11.5px;color:rgba(247,243,238,.38);margin-top:3px;}
+.snav{padding:16px 12px 8px;}
+.snl{font-size:10px;letter-spacing:.12em;color:rgba(247,243,238,.28);padding:0 10px 9px;text-transform:uppercase;}
+.ni-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;color:rgba(247,243,238,.58);transition:all .17s;margin-bottom:2px;border:1px solid transparent;}
+.ni-item:hover{background:rgba(247,243,238,.07);color:#F7F3EE;}
+.ni-item.on{background:rgba(181,114,42,.17);color:var(--copper3);border-color:rgba(181,114,42,.22);}
+.ni-item .ico{width:30px;height:30px;border-radius:7px;background:rgba(247,243,238,.07);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.ni-item.on .ico{background:rgba(181,114,42,.18);}
+.nb{margin-left:auto;background:var(--copper);color:white;font-size:10px;font-weight:700;border-radius:20px;padding:2px 7px;}
+.sbot{margin-top:auto;padding:14px 12px;border-top:1px solid rgba(255,255,255,.07);}
+.suser{display:flex;align-items:center;gap:9px;padding:9px;border-radius:9px;background:rgba(247,243,238,.05);}
+.sav{width:33px;height:33px;border-radius:50%;background:rgba(181,114,42,.28);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--copper3);}
+.suser p{font-size:13px;color:#F7F3EE;font-weight:500;}
+.suser small{font-size:11px;color:rgba(247,243,238,.38);}
+.btn-lo{margin-top:9px;width:100%;padding:8px;border-radius:8px;background:rgba(192,57,43,.13);border:1px solid rgba(192,57,43,.22);color:rgba(255,110,90,.8);font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif;font-weight:500;transition:all .17s;}
+.btn-lo:hover{background:rgba(192,57,43,.22);}
+
+/* ── MAIN ── */
+.mc{flex:1;overflow-y:auto;background:var(--bg);}
+.pg{display:none;padding:34px 38px;animation:fadeUp .25s ease;}
+.pg.on{display:block;}
+.ph{margin-bottom:26px;}
+.ph h1{font-family:'Playfair Display',serif;font-size:27px;font-weight:700;}
+.ph h1 em{color:var(--copper);font-style:normal;}
+.ph p{font-size:13.5px;color:var(--text3);margin-top:4px;}
+.bc{font-size:11.5px;color:var(--text3);margin-bottom:7px;font-family:'JetBrains Mono',monospace;}
+.bc em{color:var(--copper);font-style:normal;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px;box-shadow:var(--sh2);}
+.ctit{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:22px;}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:18px;position:relative;overflow:hidden;}
+.sc::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--copper);}
+.sc.g::after{background:var(--green3);}
+.sc.r::after{background:var(--red);}
+.sl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;}
+.sv{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;}
+.ss{font-size:12px;color:var(--text3);margin-top:3px;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:9px;font-size:13.5px;font-weight:600;cursor:pointer;border:none;transition:all .17s;font-family:'Outfit',sans-serif;}
+.btn-p{background:var(--green);color:#F7F3EE;} .btn-p:hover{background:var(--green2);transform:translateY(-1px);}
+.btn-c{background:var(--copper);color:white;} .btn-c:hover{background:var(--copper2);transform:translateY(-1px);}
+.btn-o{background:transparent;color:var(--text2);border:1px solid var(--border2);} .btn-o:hover{background:var(--bg2);}
+.btn-d{background:rgba(192,57,43,.09);color:var(--red);border:1px solid rgba(192,57,43,.18);} .btn-d:hover{background:rgba(192,57,43,.16);}
+.btn-sm{padding:6px 13px;font-size:12.5px;}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none!important;}
+
+/* ── FORMS ── */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.fg label{font-size:11.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;}
+input,textarea,select{background:var(--bg2);border:1.5px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--text);font-family:'Outfit',sans-serif;font-size:13.5px;transition:border .2s,background .2s;outline:none;width:100%;}
+input:focus,textarea:focus,select:focus{border-color:var(--green3);background:var(--surface);}
+textarea{resize:vertical;min-height:80px;}
+
+/* ── ALERTS ── */
+.al{border-radius:9px;padding:12px 15px;font-size:13px;margin-bottom:14px;line-height:1.5;}
+.al-ok{background:rgba(26,107,58,.09);border:1px solid rgba(26,107,58,.22);color:var(--ok);}
+.al-err{background:rgba(192,57,43,.09);border:1px solid rgba(192,57,43,.22);color:var(--red);}
+.al-info{background:rgba(181,114,42,.07);border:1px solid rgba(181,114,42,.18);color:var(--copper);}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.bv{background:rgba(26,107,58,.09);color:var(--ok);border:1px solid rgba(26,107,58,.18);}
+.bi{background:rgba(192,57,43,.09);color:var(--red);border:1px solid rgba(192,57,43,.18);}
+.bc2{background:rgba(181,114,42,.09);color:var(--copper);border:1px solid rgba(181,114,42,.18);}
+
+/* ── CUSTOMER PORTAL ── */
+#vc{display:none;} #vc.active{display:block;}
+.cw{max-width:660px;margin:0 auto;padding:38px 22px;}
+.ch{text-align:center;margin-bottom:34px;}
+.chip{display:inline-flex;align-items:center;gap:5px;background:rgba(26,58,42,.07);border:1px solid rgba(26,58,42,.13);border-radius:40px;padding:5px 13px;font-size:11.5px;color:var(--green2);margin-bottom:14px;font-family:'JetBrains Mono',monospace;}
+.ch h1{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;margin-bottom:7px;}
+.ch h1 em{color:var(--copper);font-style:normal;}
+.ch p{color:var(--text3);font-size:14.5px;}
+.sbar{display:flex;align-items:center;gap:0;justify-content:center;margin-bottom:30px;}
+.sd{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;border:2px solid var(--border2);background:var(--surface);color:var(--text3);transition:all .3s;}
+.sd.done{background:var(--green);border-color:var(--green);color:white;}
+.sd.act{border-color:var(--copper);color:var(--copper);}
+.sl2{flex:1;height:2px;background:var(--border);max-width:55px;transition:background .3s;}
+.sl2.done{background:var(--green);}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:18px;}
+.sg{background:var(--surface);border:1.5px solid var(--border);border-radius:11px;padding:14px 16px;transition:border .2s;}
+.sg.rated{border-color:rgba(181,114,42,.28);}
+.sg-lbl{font-size:11.5px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:9px;}
+.stars{display:flex;gap:5px;}
+.star{font-size:22px;cursor:pointer;transition:transform .1s;line-height:1;background:none;border:none;padding:0;filter:grayscale(1) brightness(.65);}
+.star.lit{filter:none;}
+.star:hover{transform:scale(1.18);}
+.sh2{font-size:11px;color:var(--text3);margin-top:5px;min-height:15px;}
+
+/* ── SIGNING CONSOLE ── */
+.console{background:#0D1B12;border-radius:11px;padding:18px 20px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.9;max-height:280px;overflow-y:auto;}
+.cl-g{color:#4ECB71;} .cl-c{color:var(--copper3);} .cl-r{color:#FF8080;} .cl-w{color:rgba(255,255,255,.4);}
+
+/* ── RECEIPT ── */
+.rw{max-width:540px;margin:0 auto;padding:38px 22px;}
+.rec{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 8px 38px rgba(26,58,42,.11);}
+.rh{background:var(--green);padding:26px;text-align:center;}
+.rh h2{font-family:'Playfair Display',serif;font-size:21px;color:#F7F3EE;margin-bottom:3px;}
+.rid{font-family:'JetBrains Mono',monospace;font-size:19px;color:var(--copper3);margin:6px 0;}
+.rh p{font-size:12px;color:rgba(247,243,238,.55);}
+.rb{padding:22px 26px;}
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px dashed var(--border);}
+.rrow:last-child{border:none;}
+.rrow label{font-size:11.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;}
+.rrow span{font-size:13.5px;font-weight:600;}
+.rsig{background:var(--bg2);border-radius:9px;padding:13px;margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);word-break:break-all;line-height:1.75;}
+.rsig strong{color:var(--copper);display:block;margin-bottom:3px;font-size:10.5px;font-family:'Outfit',sans-serif;text-transform:uppercase;letter-spacing:.05em;}
+.rvalid{display:flex;align-items:center;gap:7px;padding:12px 14px;background:rgba(26,107,58,.07);border:1px solid rgba(26,107,58,.18);border-radius:9px;margin-top:11px;font-size:13px;font-weight:600;color:var(--ok);}
+.rqr{text-align:center;padding:18px 26px;border-top:1px dashed var(--border);}
+.rqr p{font-size:11.5px;color:var(--text3);margin-top:9px;}
+.racts{display:flex;gap:9px;padding:0 26px 22px;flex-wrap:wrap;}
+
+/* ── LOGIN ── */
+#vlg{display:none;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
+#vlg.active{display:flex;}
+.lgbox{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:42px 46px;width:100%;max-width:400px;box-shadow:var(--sh);}
+.lgbox .lico{width:60px;height:60px;border-radius:14px;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px;}
+.lgbox h2{font-family:'Playfair Display',serif;font-size:23px;font-weight:700;text-align:center;}
+.lgbox h2 em{color:var(--copper);font-style:normal;}
+.lgbox > p{text-align:center;font-size:13px;color:var(--text3);margin-bottom:26px;margin-top:4px;}
+
+/* ── CHARTS ── */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px;}
+.cbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.cbox h3{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:11px 14px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;border-bottom:1.5px solid var(--border);background:var(--bg2);}
+.tbl td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.tbl tr:hover td{background:var(--bg2);}
+.tbl tr:last-child td{border:none;}
+.av{width:34px;height:34px;border-radius:50%;background:rgba(26,58,42,.1);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;color:var(--green2);flex-shrink:0;}
+.tdn{display:flex;align-items:center;gap:9px;}
+
+/* ── VERIFY ── */
+.vsr{display:flex;gap:11px;align-items:flex-end;margin-bottom:18px;}
+.vsr select{max-width:340px;}
+.cblk{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:13px 15px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);word-break:break-all;line-height:1.8;}
+.cblk strong{display:block;font-size:10.5px;color:var(--copper);margin-bottom:3px;font-family:'Outfit',sans-serif;text-transform:uppercase;letter-spacing:.05em;}
+.tbox{background:rgba(192,57,43,.04);border:1.5px solid rgba(192,57,43,.18);border-radius:13px;padding:20px;margin-top:18px;}
+.tbox h3{color:var(--red);font-size:14.5px;margin-bottom:7px;}
+.rbar{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
+.rbl{width:115px;font-size:12px;color:var(--text3);flex-shrink:0;}
+.rbt{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.rbf{height:100%;background:var(--green3);border-radius:3px;transition:width .6s;}
+.rbv{width:22px;font-size:12px;color:var(--text2);font-weight:600;font-family:'JetBrains Mono',monospace;}
+
+/* ── ABOUT ── */
+.abox{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:18px;}
+.prop{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:13px 15px;}
+.prop h5{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
+.prop p{font-size:13px;color:var(--text);font-weight:500;}
+.astep{display:flex;gap:14px;margin-bottom:20px;}
+.anum{width:36px;height:36px;border-radius:50%;background:var(--green);color:#F7F3EE;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.abody h4{font-size:14.5px;font-weight:600;margin-bottom:5px;}
+.abody p{font-size:13px;color:var(--text2);line-height:1.65;}
+.mblk{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--green);color:var(--copper3);border-radius:8px;padding:11px 15px;margin-top:9px;line-height:1.85;}
+
+/* ── AUDIT ── */
+.adot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+.adot-ok{background:var(--ok);} .adot-err{background:var(--red);} .adot-info{background:var(--copper);}
+
+/* ── MISC ── */
+.divider{height:1px;background:var(--border);margin:18px 0;}
+.empty{text-align:center;padding:56px 20px;color:var(--text3);}
+.empty .ico{font-size:44px;margin-bottom:11px;}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(247,243,238,.3);border-top-color:#F7F3EE;border-radius:50%;animation:sp .7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading{text-align:center;padding:40px;color:var(--text3);font-size:14px;}
+@media(max-width:780px){.stats{grid-template-columns:repeat(2,1fr);} .cgrid{grid-template-columns:1fr;} .sgrid{grid-template-columns:1fr;} .pg{padding:18px 14px;} .sb{width:210px;} .abox{grid-template-columns:1fr;}}
+@media(max-width:580px){.sb{display:none;}}
+@media print{.racts,.sbar,.ch button,.btn-lo,aside{display:none;} body{background:white;}}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div class="view active" id="vl">
+  <div class="li">
+    <div class="lbadge"><span></span> EdDSA · Ed25519 · Group 1 · Mid Lab 2</div>
+    <h1 class="lt">CIT <em>Canteen</em><br/>Evaluation System</h1>
+    <p class="ls">Every feedback submission is digitally signed with a real Ed25519 private key and stored securely in PostgreSQL.</p>
+    <div class="lcards">
+      <div class="pc" onclick="show('vc')">
+        <div class="pci">🍽️</div>
+        <h3>Customer Portal</h3>
+        <p>Rate your experience — signed with real EdDSA</p>
+      </div>
+      <div class="pc" onclick="show('vlg')">
+        <div class="pci">🛡️</div>
+        <h3>Admin Portal</h3>
+        <p>Dashboard, records, verification & audit log</p>
+      </div>
+    </div>
+    <p class="lalgo">Algorithm: <em>EdDSA (Ed25519)</em> &nbsp;·&nbsp; Curve: <em>Curve25519</em> &nbsp;·&nbsp; Backend: <em>Node.js + PostgreSQL</em></p>
+  </div>
+</div>
+
+<!-- CUSTOMER PORTAL -->
+<div class="view" id="vc">
+  <div class="cw">
+    <button class="btn btn-o btn-sm" onclick="show('vl')" style="margin-bottom:22px;">← Back</button>
+    <div class="ch">
+      <div class="chip">📝 New Feedback — EdDSA Secured</div>
+      <h1>Rate your <em>canteen</em><br/>experience today</h1>
+      <p>Signed with a real Ed25519 private key · Stored in PostgreSQL</p>
+    </div>
+    <div class="sbar">
+      <div class="sd act" id="s1">1</div><div class="sl2" id="l1"></div>
+      <div class="sd" id="s2">2</div><div class="sl2" id="l2"></div>
+      <div class="sd" id="s3">3</div>
+    </div>
+    <div id="form-alert"></div>
+
+    <!-- Step 1 -->
+    <div id="fs1">
+      <div class="card">
+        <div class="ctit">Your Information</div>
+        <div class="fg"><label>Full Name</label><input id="c-name" type="text" placeholder="e.g. Maria Santos"/></div>
+        <div class="fg"><label>Date</label><input id="c-date" type="text" readonly/></div>
+      </div>
+      <div class="card" style="margin-top:13px;">
+        <div class="ctit">Rate Your Experience (1 = Poor · 5 = Excellent)</div>
+        <div class="sgrid" id="star-sec"></div>
+      </div>
+      <div class="card" style="margin-top:13px;">
+        <div class="ctit">Additional Comments</div>
+        <textarea id="c-comments" placeholder="Tell us more about your experience..."></textarea>
+      </div>
+      <div style="margin-top:18px;display:flex;gap:11px;">
+        <button class="btn btn-p" onclick="doSubmit()" id="btn-sub">🔐 Sign &amp; Submit</button>
+        <button class="btn btn-o" onclick="resetForm()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Signing -->
+    <div id="fs2" style="display:none;">
+      <div class="card" style="text-align:center;padding:42px 22px;">
+        <div style="font-size:44px;margin-bottom:14px;">⚙️</div>
+        <h3 style="font-family:'Playfair Display',serif;font-size:21px;margin-bottom:7px;">Generating Ed25519 Keys &amp; Signing</h3>
+        <p style="color:var(--text3);margin-bottom:20px;">Server is running real EdDSA cryptography...</p>
+        <div class="console" id="sign-log"></div>
+      </div>
+    </div>
+
+    <!-- Step 3: Crypto output -->
+    <div id="fs3" style="display:none;">
+      <div class="al al-ok">✅ Real EdDSA signature generated, verified, and stored in PostgreSQL!</div>
+      <div class="card">
+        <div class="ctit">Cryptographic Output (from server)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px;">
+          <div><div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">🔓 Public Key (raw · 32B)</div><div class="cblk" id="out-pub" style="color:var(--green2);"></div></div>
+          <div><div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">📋 Message Hash (SHA-256)</div><div class="cblk" id="out-hash" style="color:var(--text2);"></div></div>
+        </div>
+        <div><div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">✍️ Ed25519 Signature σ (64 bytes = R‖S)</div><div class="cblk" id="out-sig" style="color:var(--copper);"></div></div>
+        <div class="al al-info" style="margin-top:13px;">🔑 Private key was used on the server to sign, then immediately discarded. It is never stored.</div>
+        <div style="margin-top:13px;display:flex;gap:9px;">
+          <button class="btn btn-c" onclick="goReceipt()">📄 View Receipt</button>
+          <button class="btn btn-o" onclick="resetForm()">Submit Another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT -->
+<div class="view" id="vr">
+  <div class="rw">
+    <button class="btn btn-o btn-sm" onclick="show('vc')" style="margin-bottom:18px;">← Back</button>
+    <div class="rec" id="rec-card">
+      <div class="rh">
+        <p>CIT Canteen Evaluation System — EdDSA Secured</p>
+        <div class="rid" id="r-id">#00001</div>
+        <h2>Official Feedback Receipt</h2>
+      </div>
+      <div class="rb">
+        <div class="rrow"><label>Customer</label><span id="r-name">—</span></div>
+        <div class="rrow"><label>Date</label><span id="r-date">—</span></div>
+        <div class="rrow"><label>Food Quality</label><span id="r-food">—</span></div>
+        <div class="rrow"><label>Service Speed</label><span id="r-speed">—</span></div>
+        <div class="rrow"><label>Staff Attitude</label><span id="r-staff">—</span></div>
+        <div class="rrow"><label>Cleanliness</label><span id="r-clean">—</span></div>
+        <div class="rrow"><label>Value for Money</label><span id="r-value">—</span></div>
+        <div class="rrow"><label>Average Score</label><span id="r-avg" style="color:var(--copper);font-family:'Playfair Display',serif;font-size:20px;">—</span></div>
+        <div class="rrow" style="border:none;align-items:flex-start;"><label>Comments</label><span id="r-cmt" style="max-width:55%;text-align:right;font-size:13px;">—</span></div>
+        <div class="rsig"><strong>Ed25519 Signature (64 bytes · server-generated)</strong><span id="r-sig">—</span></div>
+        <div class="rvalid">✅ Real EdDSA Signature — Stored &amp; Verified in PostgreSQL</div>
+      </div>
+      <div class="rqr">
+        <img id="r-qr" style="border-radius:8px;" alt="QR Code"/>
+        <p>Scan to view this record</p>
+      </div>
+    </div>
+    <div class="racts">
+      <button class="btn btn-p" onclick="window.print()">🖨️ Print</button>
+      <button class="btn btn-o" onclick="resetForm()">Submit New</button>
+      <button class="btn btn-o" onclick="show('vl')">🏠 Home</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="view" id="vlg">
+  <div class="lgbox">
+    <div class="lico">🛡️</div>
+    <h2>Admin <em>Portal</em></h2>
+    <p>CIT Canteen Evaluation System</p>
+    <div id="lg-alert"></div>
+    <div class="fg"><label>Username</label><input id="lg-u" type="text" value="admin" placeholder="admin"/></div>
+    <div class="fg"><label>Password</label><input id="lg-p" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="btn btn-p" style="width:100%;justify-content:center;" onclick="doLogin()">Sign In →</button>
+    <p style="text-align:center;margin-top:12px;font-size:12px;color:var(--text3);">Default: admin / Admin@CIT2024</p>
+    <button class="btn btn-o btn-sm" style="margin-top:11px;width:100%;justify-content:center;" onclick="show('vl')">← Back</button>
+  </div>
+</div>
+
+<!-- ADMIN SHELL -->
+<div class="view" id="va">
+  <div class="shell">
+    <aside class="sb">
+      <div class="sbl">
+        <span class="sbl-badge">EdDSA · Ed25519 · PostgreSQL</span>
+        <h2>CIT <em>Canteen</em></h2>
+        <p>Admin Dashboard</p>
+      </div>
+      <div class="snav">
+        <div class="snl">Navigation</div>
+        <div class="ni-item on" onclick="showPg('p-dash',this)"><div class="ico">📊</div>Dashboard</div>
+        <div class="ni-item" onclick="showPg('p-rec',this)"><div class="ico">📋</div>Records<span class="nb" id="nav-n">0</span></div>
+        <div class="ni-item" onclick="showPg('p-ver',this)"><div class="ico">🔍</div>Verify &amp; Tamper</div>
+        <div class="ni-item" onclick="showPg('p-audit',this)"><div class="ico">📜</div>Audit Log</div>
+        <div class="ni-item" onclick="showPg('p-about',this)"><div class="ico">⚙️</div>About EdDSA</div>
+      </div>
+      <div class="sbot">
+        <div class="suser">
+          <div class="sav" id="sb-av">A</div>
+          <div><p id="sb-name">Admin</p><small id="sb-email">admin@cit.edu.ph</small></div>
+        </div>
+        <button class="btn-lo" onclick="doLogout()">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="mc">
+
+      <!-- DASHBOARD -->
+      <div class="pg on" id="p-dash">
+        <div class="ph"><div class="bc">Admin / <em>Dashboard</em></div><h1>Canteen <em>Dashboard</em></h1><p>Live analytics from PostgreSQL — all records re-verified with real EdDSA on every load.</p></div>
+        <div class="stats">
+          <div class="sc"><div class="sl">Total Submissions</div><div class="sv" id="ds-t">—</div><div class="ss">All records</div></div>
+          <div class="sc g"><div class="sl">Valid Signatures</div><div class="sv" id="ds-v">—</div><div class="ss">EdDSA verified</div></div>
+          <div class="sc"><div class="sl">Overall Avg</div><div class="sv" id="ds-a">—</div><div class="ss">Out of 5.0</div></div>
+          <div class="sc"><div class="sl">Top Category</div><div class="sv" id="ds-top" style="font-size:15px;padding-top:7px;">—</div><div class="ss">Highest rated</div></div>
+        </div>
+        <div class="cgrid">
+          <div class="cbox"><h3>Category Averages</h3><canvas id="ch-bar" height="200"></canvas></div>
+          <div class="cbox"><h3>Score Distribution</h3><canvas id="ch-pie" height="200"></canvas></div>
+        </div>
+        <div class="cbox" style="margin-top:14px;"><h3>Daily Submissions</h3><canvas id="ch-line" height="90"></canvas></div>
+      </div>
+
+      <!-- RECORDS -->
+      <div class="pg" id="p-rec">
+        <div class="ph"><div class="bc">Admin / <em>Records</em></div><h1>All <em>Records</em></h1><p>Every row re-verified live against its Ed25519 signature stored in PostgreSQL.</p></div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
+            <input id="srch" type="text" placeholder="Search by name…" style="max-width:240px;" oninput="loadRecords()"/>
+            <select id="filt" onchange="loadRecords()" style="max-width:155px;">
+              <option value="all">All records</option>
+              <option value="valid">Valid only</option>
+              <option value="invalid">Invalid only</option>
+            </select>
+            <button class="btn btn-o btn-sm" onclick="loadRecords()" style="margin-left:auto;">🔄 Refresh</button>
+          </div>
+          <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Avg Score</th><th>Signature</th><th>Status</th><th>Action</th></tr></thead><tbody id="rec-tbody"></tbody></table></div>
+          <div id="rec-empty" class="empty" style="display:none;"><div class="ico">📭</div><p>No records found.</p></div>
+          <div id="rec-load" class="loading" style="display:none;">Loading records from PostgreSQL…</div>
+        </div>
+      </div>
+
+      <!-- VERIFY -->
+      <div class="pg" id="p-ver">
+        <div class="ph"><div class="bc">Admin / <em>Verify</em></div><h1>Verify <em>&amp; Tamper Demo</em></h1><p>Server re-runs the EdDSA equation on any record, then simulates an attacker modifying the data.</p></div>
+        <div class="card">
+          <div class="ctit">Select Record</div>
+          <div class="vsr">
+            <select id="ver-sel" style="flex:1;max-width:360px;" onchange="document.getElementById('btn-ver').disabled=!this.value"><option value="">— Select —</option></select>
+            <button class="btn btn-p" id="btn-ver" onclick="runVerify()" disabled>🔍 Verify</button>
+          </div>
+        </div>
+        <div id="ver-result"></div>
+        <div id="tamp-sec" style="display:none;">
+          <div class="tbox">
+            <h3>⚠️ Tamper Detection Demo</h3>
+            <p style="font-size:13px;color:var(--text2);margin-bottom:13px;">Simulates modifying <code style="font-family:'JetBrains Mono',monospace;background:var(--bg2);padding:2px 6px;border-radius:4px;">average_score</code> after signing. Server re-runs EdDSA — watch it fail.</p>
+            <button class="btn btn-d" onclick="runTamper()">💀 Simulate Tampering</button>
+            <div id="tamp-result" style="margin-top:13px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIT LOG -->
+      <div class="pg" id="p-audit">
+        <div class="ph"><div class="bc">Admin / <em>Audit Log</em></div><h1>Audit <em>Log</em></h1><p>Every verification, submission, and tamper test recorded with timestamp.</p></div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table class="tbl">
+              <thead><tr><th>Time</th><th>Action</th><th>Record</th><th>Result</th><th>By</th><th>Details</th></tr></thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+          <div id="audit-empty" class="empty" style="display:none;"><div class="ico">📜</div><p>No audit entries yet.</p></div>
+          <div id="audit-load" class="loading">Loading audit log…</div>
+        </div>
+      </div>
+
+      <!-- ABOUT EDDSA -->
+      <div class="pg" id="p-about">
+        <div class="ph"><div class="bc">Admin / <em>About EdDSA</em></div><h1>About <em>EdDSA</em></h1><p>Edwards-curve Digital Signature Algorithm · Ed25519 variant · RFC 8032</p></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:18px;">
+          <div class="card"><div class="ctit">Ed25519 Parameters</div>
+            <div class="abox">
+              <div class="prop"><h5>Curve</h5><p>Ed25519</p></div>
+              <div class="prop"><h5>Hash</h5><p>SHA-512</p></div>
+              <div class="prop"><h5>Key size</h5><p>32 bytes</p></div>
+              <div class="prop"><h5>Sig size</h5><p>64 bytes</p></div>
+              <div class="prop"><h5>Security</h5><p>~128-bit</p></div>
+              <div class="prop"><h5>Standard</h5><p>RFC 8032</p></div>
+            </div>
+          </div>
+          <div class="card"><div class="ctit">Security Properties</div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div class="al al-ok" style="margin:0;">✔ Authenticity — only key holder can sign</div>
+              <div class="al al-ok" style="margin:0;">✔ Integrity — any field change breaks sig</div>
+              <div class="al al-ok" style="margin:0;">✔ Deterministic — no random nonce needed</div>
+              <div class="al al-ok" style="margin:0;">✔ Non-repudiation — signer cannot deny</div>
+            </div>
+          </div>
+        </div>
+        <div class="card"><div class="ctit">Algorithm Operations</div>
+          <div class="astep"><div class="anum">1</div><div class="abody"><h4>Key Generation</h4><p>Random 32-byte private scalar <em>s</em>. Public key derived by scalar multiplication on the Edwards curve.</p><div class="mblk">A = s · B &nbsp;&nbsp;(B = base point of Ed25519 curve)</div></div></div>
+          <div class="astep"><div class="anum">2</div><div class="abody"><h4>Signing (Server-side · Node.js crypto)</h4><p>Feedback JSON canonicalized as message M. Deterministic nonce r from SHA-512 of private key + M. No external RNG needed at signing time.</p><div class="mblk">r = SHA-512(key_half ‖ M) mod l<br/>R = r · B<br/>k = SHA-512(R ‖ A ‖ M) mod l<br/>S = (r + k · s) mod l<br/>σ = (R, S) → 64 bytes</div></div></div>
+          <div class="astep"><div class="anum">3</div><div class="abody"><h4>Verification (re-run on every admin view)</h4><p>Public key A, message M, and signature (R, S) loaded from PostgreSQL. Server recomputes k and checks the equation. Any field modification breaks it.</p><div class="mblk">k = SHA-512(R ‖ A ‖ M) mod l<br/>Check: 8·S·B == 8·R + 8·k·A<br/>Equal → VALID ✅ &nbsp; Not equal → INVALID ❌</div></div></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let token = localStorage.getItem('canteen_jwt') || '';
+let adminInfo = JSON.parse(localStorage.getItem('canteen_admin') || 'null');
+let lastRecord = null;
+let charts = {};
+let verRecord = null;
+
+// ═══════════════════════════════════════════════════════════
+// VIEW NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function showPg(id, el) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.ni-item').forEach(n => n.classList.remove('on'));
+  if (el) el.classList.add('on');
+  if (id === 'p-dash')  loadDashboard();
+  if (id === 'p-rec')   loadRecords();
+  if (id === 'p-ver')   loadVerifySelect();
+  if (id === 'p-audit') loadAudit();
+}
+
+// ═══════════════════════════════════════════════════════════
+// API HELPERS
+// ═══════════════════════════════════════════════════════════
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch('/api' + path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTHENTICATION
+// ═══════════════════════════════════════════════════════════
+async function doLogin() {
+  const alertEl = document.getElementById('lg-alert');
+  alertEl.innerHTML = '';
+  try {
+    const data = await api('POST', '/auth/login', {
+      username: document.getElementById('lg-u').value,
+      password: document.getElementById('lg-p').value,
+    });
+    token = data.token;
+    adminInfo = data.admin;
+    localStorage.setItem('canteen_jwt', token);
+    localStorage.setItem('canteen_admin', JSON.stringify(adminInfo));
+    // Update sidebar
+    document.getElementById('sb-av').textContent = adminInfo.username[0].toUpperCase();
+    document.getElementById('sb-name').textContent = adminInfo.fullName || adminInfo.username;
+    document.getElementById('sb-email').textContent = adminInfo.email || '';
+    show('va');
+    loadDashboard();
+  } catch (e) {
+    alertEl.innerHTML = `<div class="al al-err">❌ ${e.message}</div>`;
+  }
+}
+
+function doLogout() {
+  token = '';
+  adminInfo = null;
+  localStorage.removeItem('canteen_jwt');
+  localStorage.removeItem('canteen_admin');
+  show('vl');
+}
+
+// ═══════════════════════════════════════════════════════════
+// STAR RATING WIDGET
+// ═══════════════════════════════════════════════════════════
+const CATS = [
+  {key:'food_quality',    label:'Food Quality',    e:'🍱'},
+  {key:'service_speed',  label:'Service Speed',   e:'⚡'},
+  {key:'staff_attitude', label:'Staff Attitude',  e:'😊'},
+  {key:'cleanliness',    label:'Cleanliness',     e:'✨'},
+  {key:'value_for_money',label:'Value for Money', e:'💰'},
+];
+const LBLS = ['','Poor','Fair','Good','Very Good','Excellent'];
+let ratings = {};
+
+function buildStars() {
+  ratings = {};
+  CATS.forEach(c => ratings[c.key] = 0);
+  document.getElementById('star-sec').innerHTML = CATS.map(c => `
+    <div class="sg" id="sg-${c.key}">
+      <div class="sg-lbl">${c.e} ${c.label}</div>
+      <div class="stars">${[1,2,3,4,5].map(i => `<button class="star" data-c="${c.key}" data-v="${i}">⭐</button>`).join('')}</div>
+      <div class="sh2" id="sh-${c.key}">Tap to rate</div>
+    </div>`).join('');
+  document.querySelectorAll('.star').forEach(b => {
+    b.addEventListener('click', () => {
+      const c = b.dataset.c, v = +b.dataset.v;
+      ratings[c] = v;
+      document.getElementById('sg-'+c).classList.add('rated');
+      document.querySelectorAll(`[data-c="${c}"]`).forEach((s,i) => {
+        s.classList.toggle('lit', i < v);
+        s.style.filter = i < v ? 'none' : 'grayscale(1) brightness(.6)';
+      });
+      document.getElementById('sh-'+c).textContent = LBLS[v];
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// FEEDBACK SUBMISSION — calls real backend EdDSA signing
+// ═══════════════════════════════════════════════════════════
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('s'+i).className = 'sd' + (i<n?' done':i===n?' act':'');
+    if (i < 3) document.getElementById('l'+i).className = 'sl2' + (i<n?' done':'');
+  });
+  ['fs1','fs2','fs3'].forEach((id,i) => document.getElementById(id).style.display = i+1===n?'':'none');
+}
+
+function clog(msg, cls='cl-w') {
+  const el = document.getElementById('sign-log');
+  el.innerHTML += `<div class="${cls}">${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+async function doSubmit() {
+  const alertEl = document.getElementById('form-alert');
+  alertEl.innerHTML = '';
+  const unrated = CATS.filter(c => !ratings[c.key]);
+  if (unrated.length) {
+    alertEl.innerHTML = `<div class="al al-err">⚠️ Please rate: ${unrated.map(c=>c.label).join(', ')}</div>`;
+    return;
+  }
+  const name = document.getElementById('c-name').value.trim() || 'Anonymous';
+  const comments = document.getElementById('c-comments').value.trim();
+
+  setStep(2);
+  await sleep(200);
+
+  clog('▶ Sending to Node.js backend...', 'cl-w');
+  await sleep(300);
+  clog('  POST /api/feedback', 'cl-w');
+  await sleep(300);
+  clog('▶ SERVER: Generating Ed25519 key pair...', 'cl-g');
+  await sleep(400);
+  clog('  crypto.generateKeyPairSync("ed25519") → PKCS8/SPKI', 'cl-w');
+  await sleep(300);
+  clog('  Formula: A = s · B  (base point scalar mult)', 'cl-w');
+  await sleep(400);
+  clog('▶ SERVER: Signing feedback payload with Ed25519...', 'cl-g');
+  await sleep(400);
+  clog('  Canonical JSON message M built (sort_keys=true)', 'cl-w');
+  await sleep(300);
+  clog('  r = SHA-512(key_half ‖ M) mod l  [deterministic nonce]', 'cl-w');
+  await sleep(200);
+  clog('  R = r · B  [nonce point, 32 bytes]', 'cl-w');
+  await sleep(200);
+  clog('  k = SHA-512(R ‖ A ‖ M) mod l  [challenge hash]', 'cl-w');
+  await sleep(200);
+  clog('  S = (r + k · s) mod l  [signature scalar]', 'cl-w');
+  await sleep(200);
+  clog('  σ = R ‖ S  → 64 bytes', 'cl-c');
+  await sleep(400);
+  clog('▶ SERVER: Verifying signature (8·S·B == 8·R + 8·k·A)...', 'cl-g');
+
+  try {
+    const data = await api('POST', '/feedback', { customerName: name, ratings, comments });
+    await sleep(300);
+    clog('  ✅ Equation holds — signature VALID', 'cl-g');
+    await sleep(300);
+    clog('▶ SERVER: Storing in PostgreSQL...', 'cl-g');
+    await sleep(300);
+    clog(`  ✅ Record #${data.record.id} saved — private key discarded`, 'cl-g');
+
+    lastRecord = data;
+    document.getElementById('out-pub').textContent  = data.crypto.publicKeyHex;
+    document.getElementById('out-hash').textContent = data.crypto.messageHash;
+    document.getElementById('out-sig').textContent  = data.crypto.signatureHex;
+    setStep(3);
+  } catch (e) {
+    clog('  ❌ Error: ' + e.message, 'cl-r');
+    setStep(1);
+    alertEl.innerHTML = `<div class="al al-err">❌ ${e.message}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RECEIPT
+// ═══════════════════════════════════════════════════════════
+function stars(n) { return Array.from({length:5},(_,i)=>i<n?'⭐':'☆').join(''); }
+
+function goReceipt() {
+  if (!lastRecord) return;
+  const r = lastRecord.record;
+  document.getElementById('r-id').textContent = `#${String(r.id).padStart(5,'0')}`;
+  document.getElementById('r-name').textContent = r.customerName;
+  document.getElementById('r-date').textContent = r.date;
+  document.getElementById('r-food').textContent  = stars(r.ratings.food_quality);
+  document.getElementById('r-speed').textContent = stars(r.ratings.service_speed);
+  document.getElementById('r-staff').textContent = stars(r.ratings.staff_attitude);
+  document.getElementById('r-clean').textContent = stars(r.ratings.cleanliness);
+  document.getElementById('r-value').textContent = stars(r.ratings.value_for_money);
+  document.getElementById('r-avg').textContent   = r.averageScore + ' / 5.0';
+  document.getElementById('r-cmt').textContent   = r.comments || '—';
+  document.getElementById('r-sig').textContent   = lastRecord.crypto.signatureHex;
+  // QR code from server
+  document.getElementById('r-qr').src = `/api/feedback/${r.id}/qr`;
+  show('vr');
+}
+
+function resetForm() {
+  ratings = {};
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-comments').value = '';
+  document.getElementById('form-alert').innerHTML = '';
+  document.getElementById('sign-log').innerHTML = '';
+  buildStars();
+  setStep(1);
+  show('vc');
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD — loads real data from PostgreSQL via API
+// ═══════════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const d = await api('GET', '/dashboard');
+    const t = d.totals;
+    document.getElementById('ds-t').textContent = t.total;
+    document.getElementById('ds-v').textContent = t.verified;
+    document.getElementById('ds-a').textContent = t.overall_avg ? t.overall_avg + ' / 5' : '—';
+    // Top category
+    const cats = {food_quality:'Food Quality',service_speed:'Service Speed',staff_attitude:'Staff Attitude',cleanliness:'Cleanliness',value_for_money:'Value/Money'};
+    const ca = d.categoryAverages;
+    if (ca) {
+      const top = Object.keys(cats).sort((a,b) => (ca[b]||0)-(ca[a]||0))[0];
+      document.getElementById('ds-top').textContent = cats[top] || '—';
+    }
+    document.getElementById('nav-n').textContent = t.total;
+
+    const GREEN = '#3D7A5A', COPPER = '#B5722A', NAVY = '#1A3A2A';
+
+    // Bar chart
+    const catLabels = ['Food','Service','Staff','Cleanliness','Value'];
+    const catData   = ca ? [ca.food_quality, ca.service_speed, ca.staff_attitude, ca.cleanliness, ca.value_for_money].map(Number) : [];
+    if (charts.bar) charts.bar.destroy();
+    charts.bar = new Chart(document.getElementById('ch-bar').getContext('2d'), {
+      type:'bar',
+      data:{ labels:catLabels, datasets:[{label:'Avg', data:catData, backgroundColor:GREEN, borderRadius:7, borderSkipped:false}] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{min:0,max:5,grid:{color:'#E2DBD0'}},x:{grid:{display:false}}} }
+    });
+
+    // Pie chart
+    const dist = [0,0,0,0,0];
+    (d.distribution||[]).forEach(r => { const s = Math.round(r.score)-1; if(s>=0&&s<5) dist[s]=parseInt(r.count); });
+    if (charts.pie) charts.pie.destroy();
+    charts.pie = new Chart(document.getElementById('ch-pie').getContext('2d'), {
+      type:'doughnut',
+      data:{ labels:['1★','2★','3★','4★','5★'], datasets:[{data:dist, backgroundColor:['#C0392B','#D4893A',COPPER,GREEN,NAVY], borderWidth:0}] },
+      options:{ responsive:true, plugins:{legend:{position:'right'}} }
+    });
+
+    // Line chart
+    const dates = (d.byDate||[]).map(r=>r.date?.slice?.(5,10)||r.date);
+    const counts = (d.byDate||[]).map(r=>parseInt(r.count));
+    if (charts.line) charts.line.destroy();
+    charts.line = new Chart(document.getElementById('ch-line').getContext('2d'), {
+      type:'line',
+      data:{ labels:dates.length?dates:['No data'], datasets:[{label:'Submissions',data:counts,borderColor:COPPER,backgroundColor:'rgba(181,114,42,.08)',fill:true,tension:.4,pointBackgroundColor:COPPER,pointRadius:4}] },
+      options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{min:0,ticks:{stepSize:1},grid:{color:'#E2DBD0'}},x:{grid:{display:false}}} }
+    });
+  } catch(e) { console.error('Dashboard error:', e); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// RECORDS TABLE — from PostgreSQL
+// ═══════════════════════════════════════════════════════════
+async function loadRecords() {
+  const tbody = document.getElementById('rec-tbody');
+  const empty = document.getElementById('rec-empty');
+  const load  = document.getElementById('rec-load');
+  tbody.innerHTML = '';
+  empty.style.display = 'none';
+  load.style.display = '';
+
+  const search = document.getElementById('srch')?.value || '';
+  const filter = document.getElementById('filt')?.value || 'all';
+
+  try {
+    const data = await api('GET', `/feedback?search=${encodeURIComponent(search)}&filter=${filter}&limit=50`);
+    load.style.display = 'none';
+
+    if (!data.records?.length) { empty.style.display = ''; return; }
+
+    const initials = n => n.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)||'??';
+    tbody.innerHTML = data.records.map(r => {
+      const ok = r.liveVerified;
+      const avg = parseFloat(r.average_score);
+      const date = r.submission_date?.slice?.(0,10) || r.submission_date;
+      return `<tr>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3);">#${r.id}</td>
+        <td><div class="tdn"><div class="av">${initials(r.customer_name)}</div><div><div style="font-weight:600;">${r.customer_name}</div></div></div></td>
+        <td style="font-size:12px;color:var(--text3);">${date}</td>
+        <td><span style="font-family:'Playfair Display',serif;font-size:18px;color:var(--copper);">${avg.toFixed(2)}</span><span style="font-size:12px;color:var(--text3);"> /5</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);">${(r.signature_hex||'').slice(0,18)}…</td>
+        <td><span class="badge ${ok?'bv':'bi'}">${ok?'✅ Valid':'❌ Invalid'}</span></td>
+        <td><button class="btn btn-o btn-sm" onclick="quickVer(${r.id})">Verify</button></td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    load.style.display = 'none';
+    empty.style.display = '';
+    empty.querySelector('p').textContent = 'Error: ' + e.message;
+  }
+}
+
+function quickVer(id) {
+  showPg('p-ver', document.querySelector('.ni-item:nth-child(3)'));
+  setTimeout(() => {
+    const sel = document.getElementById('ver-sel');
+    sel.value = id;
+    document.getElementById('btn-ver').disabled = false;
+    runVerify();
+  }, 200);
+}
+
+// ═══════════════════════════════════════════════════════════
+// VERIFY + TAMPER (calls backend EdDSA verification)
+// ═══════════════════════════════════════════════════════════
+async function loadVerifySelect() {
+  try {
+    const data = await api('GET', '/feedback?limit=100');
+    const sel = document.getElementById('ver-sel');
+    sel.innerHTML = '<option value="">— Select a record —</option>' +
+      (data.records||[]).map(r => `<option value="${r.id}">Record #${r.id} — ${r.customer_name} (avg: ${parseFloat(r.average_score).toFixed(2)})</option>`).join('');
+    document.getElementById('ver-result').innerHTML = '';
+    document.getElementById('tamp-sec').style.display = 'none';
+    document.getElementById('tamp-result').innerHTML = '';
+  } catch {}
+}
+
+async function runVerify() {
+  const id = document.getElementById('ver-sel').value;
+  if (!id) return;
+  const resultEl = document.getElementById('ver-result');
+  resultEl.innerHTML = `<div class="al al-info" style="margin-top:14px;">🔍 Server running EdDSA verification for Record #${id}…</div>`;
+
+  try {
+    // Get full record details
+    const recData = await api('GET', `/feedback/${id}`);
+    // Run verification via API
+    const verData = await api('POST', `/feedback/${id}/verify`);
+    verRecord = recData;
+
+    const r = recData.record;
+    const ok = verData.valid;
+    const date = r.submission_date?.slice?.(0,10) || r.submission_date;
+
+    resultEl.innerHTML = `
+    <div class="card" style="margin-top:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div><div style="font-family:'Playfair Display',serif;font-size:19px;font-weight:700;">Record #${r.id}</div><div style="font-size:13px;color:var(--text3);">${r.customer_name} · ${date}</div></div>
+        <span class="badge ${ok?'bv':'bi'}" style="font-size:12.5px;padding:5px 13px;">${ok?'✅ SIGNATURE VALID':'❌ SIGNATURE INVALID'}</span>
+      </div>
+      <div class="divider"></div>
+      ${['food_quality','service_speed','staff_attitude','cleanliness','value_for_money'].map(k => `
+        <div class="rbar"><span class="rbl">${k.replace(/_/g,' ')}</span><div class="rbt"><div class="rbf" style="width:${r[k]*20}%"></div></div><span class="rbv">${r[k]}</span></div>`).join('')}
+      <div class="divider"></div>
+      <p style="font-size:13px;font-style:italic;color:var(--text2);margin-bottom:13px;">"${r.comments||'—'}"</p>
+      <div class="cblk" style="margin-bottom:10px;"><strong>Ed25519 Public Key (SPKI PEM — stored in PostgreSQL)</strong>${(r.public_key_spki||'').slice(0,120)}…</div>
+      <div class="cblk"><strong>Ed25519 Signature σ (64 bytes = R‖S — hex)</strong>${r.signature_hex||''}</div>
+      <div class="cblk" style="margin-top:10px;"><strong>Verification equation</strong>${verData.reason}</div>
+      <div class="al ${ok?'al-ok':'al-err'}" style="margin-top:13px;">${ok?'✅ 8·S·B = 8·R + 8·k·A holds — data is AUTHENTIC and UNMODIFIED.':'❌ Verification equation failed — data may be TAMPERED or FORGED.'}</div>
+    </div>`;
+
+    document.getElementById('tamp-sec').style.display = '';
+    document.getElementById('tamp-result').innerHTML = '';
+  } catch(e) {
+    resultEl.innerHTML = `<div class="al al-err" style="margin-top:14px;">❌ ${e.message}</div>`;
+  }
+}
+
+async function runTamper() {
+  if (!verRecord) return;
+  const id = verRecord.record.id;
+  const origAvg = parseFloat(verRecord.record.average_score);
+  const el = document.getElementById('tamp-result');
+  el.innerHTML = `<div class="al al-info">⚡ Server modifying average_score from ${origAvg} → 5.0 and re-verifying…</div>`;
+
+  try {
+    const data = await api('POST', `/feedback/${id}/tamper`, { tamperField:'average_score', tamperValue:5.0 });
+    el.innerHTML = data.detected
+      ? `<div class="al al-err">
+          <div><strong style="display:block;margin-bottom:5px;">❌ TAMPERING DETECTED — Server EdDSA verification FAILED</strong>
+          Field changed: <code style="font-family:'JetBrains Mono',monospace;">${data.tamperField}</code> ${data.originalValue} → ${data.tamperedValue}<br/>
+          ${data.explanation}<br/>
+          Algorithm: <code style="font-family:'JetBrains Mono',monospace;">${data.algorithm}</code></div>
+         </div>`
+      : `<div class="al al-err">Unexpected: tampered data passed verification.</div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="al al-err">❌ ${e.message}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUDIT LOG
+// ═══════════════════════════════════════════════════════════
+async function loadAudit() {
+  const tbody = document.getElementById('audit-tbody');
+  const empty = document.getElementById('audit-empty');
+  const load  = document.getElementById('audit-load');
+  tbody.innerHTML = '';
+  empty.style.display = 'none';
+  load.style.display = '';
+
+  try {
+    const data = await api('GET', '/audit');
+    load.style.display = 'none';
+    const logs = data.logs || [];
+    if (!logs.length) { empty.style.display = ''; return; }
+    tbody.innerHTML = logs.map(l => {
+      const dot = l.result==='VALID'||l.result==='SUCCESS' ? 'adot-ok' : l.result==='DETECTED' ? 'adot-info' : 'adot-err';
+      const time = new Date(l.performed_at).toLocaleString('en-PH');
+      return `<tr>
+        <td style="font-size:12px;color:var(--text3);white-space:nowrap;">${time}</td>
+        <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;">${l.action}</span></td>
+        <td style="font-size:12px;">${l.record_id ? '#'+l.record_id+(l.customer_name?' · '+l.customer_name:'') : '—'}</td>
+        <td><span class="adot ${dot}"></span>${l.result}</td>
+        <td style="font-size:12px;color:var(--text3);">${l.performed_by||'—'}</td>
+        <td style="font-size:12px;color:var(--text3);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${l.details||''}">${l.details||'—'}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    load.style.display = 'none';
+    empty.style.display = '';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+window.addEventListener('load', () => {
+  document.getElementById('c-date').value = new Date().toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
+  buildStars();
+  // Auto-restore admin session if token exists
+  if (token && adminInfo) {
+    document.getElementById('sb-av').textContent = adminInfo.username[0].toUpperCase();
+    document.getElementById('sb-name').textContent = adminInfo.fullName || adminInfo.username;
+    document.getElementById('sb-email').textContent = adminInfo.email || '';
+  }
+});
+
+// Load Chart.js from CDN
+const s = document.createElement('script');
+s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+document.head.appendChild(s);
+</script>
+</body>
+</html>
